@@ -38,7 +38,7 @@ grep -qxF 'SUBSCRIPTION_PAGE_TEMPLATE="subscription/index.html"' "$ENV_FILE" \
 
 echo "==> Restarting PasarGuard..."
 cd /opt/pasarguard
-docker compose restart
+docker compose up -d --force-recreate
 
 echo ""
 echo "Done. Open a subscription link in your browser to see the dezh design."
