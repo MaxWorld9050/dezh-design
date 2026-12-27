@@ -80,7 +80,9 @@ for core in cores:
     print(f"\nCore: {name} - inbounds:")
     for n, ib in enumerate(inbounds, 1):
         print(f"  {n}) {ib.get('tag')}  ({ib.get('protocol', '?')}, port {ib.get('port', '?')})")
-    choice = input("AdBlock on which inbounds? Numbers separated by comma (e.g. 1,3,5), or 'all': ").strip().lower()
+    print("AdBlock on which inbounds? Numbers separated by comma (e.g. 1,3,5), or 'all': ", end="", flush=True)
+    with open("/dev/tty") as tty:
+        choice = tty.readline().strip().lower()
     if choice == "all":
         selected = [ib["tag"] for ib in inbounds]
     else:
