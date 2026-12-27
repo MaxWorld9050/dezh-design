@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dezh AdBlock installer for PasarGuard
 # Usage: bash <(curl -Ls https://raw.githubusercontent.com/MaxWorld9050/dezh-design/main/adblock.sh)
-# Adds geosite:category-ads-all -> BLOCK routing + AdGuard DNS to every Xray core.
+# Adds geosite:category-ads-all -> BLOCK routing + AdGuard DNS to the inbounds you select.
 set -euo pipefail
 
 PANEL_URL="${PANEL_URL:-http://127.0.0.1:8000}"
@@ -72,12 +72,34 @@ for core in cores:
     if not any(o.get("tag") == "BLOCK" for o in outbounds):
         outbounds.append({"tag": "BLOCK", "protocol": "blackhole", "settings": {}})
 
-    # AdBlock routing rule first
+    # choose inbounds for AdBlock
+    inbounds = [i for i in (cfg.get("inbounds") or []) if i.get("tag")]
+    if not inbounds:
+        print(f"Skip core {name}: no inbounds found")
+        continue
+    print(f"\nCore: {name} - inbounds:")
+    for n, ib in enumerate(inbounds, 1):
+        print(f"  {n}) {ib.get('tag')}  ({ib.get('protocol', '?')}, port {ib.get('port', '?')})")
+    choice = input("AdBlock on which inbounds? Numbers separated by comma (e.g. 1,3,5), or 'all': ").strip().lower()
+    if choice == "all":
+        selected = [ib["tag"] for ib in inbounds]
+    else:
+        selected = []
+        for part in choice.replace(" ", "").split(","):
+            if part.isdigit() and 1 <= int(part) <= len(inbounds):
+                selected.append(inbounds[int(part) - 1]["tag"])
+    if not selected:
+        print(f"Skip core {name}: nothing selected")
+        continue
+    print("Selected:", ", ".join(selected))
+
+    # AdBlock routing rule first, only for selected inbounds
     routing = cfg.setdefault("routing", {})
     routing["domainStrategy"] = "IPIfNonMatch"
     rules = routing.setdefault("rules", [])
     rules[:] = [r for r in rules if "geosite:category-ads-all" not in (r.get("domain") or [])]
-    rules.insert(0, {"type": "field", "domain": ["geosite:category-ads-all"], "outboundTag": "BLOCK"})
+    rules.insert(0, {"type": "field", "domain": ["geosite:category-ads-all"],
+                     "inboundTag": selected, "outboundTag": "BLOCK"})
 
     # AdGuard DNS first
     dns = cfg.setdefault("dns", {})
@@ -94,7 +116,7 @@ for core in cores:
             payload[k] = full[k]
     st, res = call(f"/api/core/{cid}", "PUT", obj=payload, token=token)
     if st in (200, 201):
-        print(f"AdBlock enabled on core: {name}")
+        print(f"AdBlock enabled on core {name} for: " + ", ".join(selected))
     else:
         print(f"Failed on core {name} ({st}): {res}")
 
