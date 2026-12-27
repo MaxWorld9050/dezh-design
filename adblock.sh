@@ -114,7 +114,7 @@ for core in cores:
     for k in ("type", "exclude_inbound_tags", "fallbacks_inbound_tags"):
         if full.get(k) is not None:
             payload[k] = full[k]
-    st, res = call(f"/api/core/{cid}", "PUT", obj=payload, token=token)
+    st, res = call(f"/api/core/{cid}?restart_nodes=true", "PUT", obj=payload, token=token)
     if st in (200, 201):
         print(f"AdBlock enabled on core {name} for: " + ", ".join(selected))
     else:
