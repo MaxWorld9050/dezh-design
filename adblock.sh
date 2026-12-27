@@ -12,7 +12,10 @@ read -rp "Panel admin username: " ADMIN_USER
 read -rsp "Panel admin password: " ADMIN_PASS
 echo ""
 
-PANEL_URL="$PANEL_URL" ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" python3 - <<'PY'
+TMP_PY="$(mktemp)"
+trap 'rm -f "$TMP_PY"' EXIT
+cat > "$TMP_PY" <<'PY'
+
 import json, os, sys, urllib.parse, urllib.request, urllib.error
 
 base = os.environ["PANEL_URL"].rstrip("/")
@@ -80,9 +83,7 @@ for core in cores:
     print(f"\nCore: {name} - inbounds:")
     for n, ib in enumerate(inbounds, 1):
         print(f"  {n}) {ib.get('tag')}  ({ib.get('protocol', '?')}, port {ib.get('port', '?')})")
-    print("AdBlock on which inbounds? Numbers separated by comma (e.g. 1,3,5), or 'all': ", end="", flush=True)
-    with open("/dev/tty") as tty:
-        choice = tty.readline().strip().lower()
+    choice = input("AdBlock on which inbounds? Numbers separated by comma (e.g. 1,3,5), or 'all': ").strip().lower()
     if choice == "all":
         selected = [ib["tag"] for ib in inbounds]
     else:
@@ -124,3 +125,4 @@ for core in cores:
 
 print("Done. Connect with a config and open googleads.g.doubleclick.net - it should not load.")
 PY
+PANEL_URL="$PANEL_URL" ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" python3 "$TMP_PY"
